@@ -33,7 +33,7 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 p-8">
-      <h1 className="text-xl font-semibold text-white">Create account</h1>
+      <h1 className="text-xl font-semibold text-[var(--rh-ink)]">Create account</h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <input
           type="email"

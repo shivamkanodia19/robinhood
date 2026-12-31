@@ -11,7 +11,8 @@ import {
   toInvestingProfile,
 } from "@/lib/phase2";
 import { z } from "zod";
-import { ensureTemporaryUser, resolveUserId } from "@/lib/temporaryAuth";
+import { ensureTemporaryUser, isGuestUser, resolveUserId } from "@/lib/temporaryAuth";
+import { takeGuestRun } from "@/lib/guestLimit";
 
 const bodySchema = z.object({
   ticker: z.string().min(1).max(16),
@@ -78,7 +79,11 @@ export async function POST(req: Request) {
     api_key_slots: apiKeys.length,
   };
   let votes = ruleBasedVotes(metrics);
-  if (hasAnthropic()) {
+  const visitor = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const overLimit = hasAnthropic() && isGuestUser(userId) && !takeGuestRun(visitor);
+  if (overLimit) {
+    modelDiagnostics.used_rule_fallback = true;
+  } else if (hasAnthropic()) {
     for (const candidate of modelCandidates) {
       modelDiagnostics.attempted_models.push(candidate);
       const llm = await runAllAgentsWithDiagnostics(apiKeys, candidate, metrics);
@@ -224,7 +229,9 @@ export async function POST(req: Request) {
     conviction_change: conviction,
     profile: resolvedProfile,
     degraded: !hasAnthropic() || modelDiagnostics.used_rule_fallback,
-    degraded_message: hasAnthropic()
+    degraded_message: overLimit
+      ? "Guest limit reached for this hour. Showing the rule-based council."
+      : hasAnthropic()
       ? modelDiagnostics.used_rule_fallback
         ? "Model calls failed in this run. Showing deterministic rule-based fallback."
         : modelDiagnostics.errors.length
