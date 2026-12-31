@@ -155,7 +155,7 @@ export function Dashboard() {
           <p className="mt-1 text-sm text-[var(--rh-ink-soft)]">
             {session?.user?.email
               ? `Signed in as ${session.user.email}`
-              : "Guest mode — limits are per Anthropic org; a second key only helps if it is a different org/account"}
+              : "Guest mode"}
           </p>
         </div>
         <div className="flex gap-2">
